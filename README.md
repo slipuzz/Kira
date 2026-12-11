@@ -73,7 +73,7 @@ The generated source includes `gradlew`, `gradlew.bat`, `gradle/wrapper/gradle-w
 ## Architecture
 
 - `KiraViewModel`: UI state, safe operations, image copying, JSON backup, Shizuku listener registration.
-- `ShizukuShell`: `Shizuku.newProcess(["sh","-c",...])`, shell quoting, streamed APK copying to `/data/local/tmp`, concurrent stdout/stderr capture.
+- `ShizukuShell` + `ShizukuUserService`: supported Shizuku `bindUserService`, `sh -c`, shell quoting, streamed binary APK copying to `/data/local/tmp`, concurrent stdout/stderr capture.
 - `PackageRepository`: package discovery, `pm` operations, App Ops compatibility, APK backup/install.
 - `HyperOsTweaks`, `PrivateDnsController`, `AppOpsController`, `ShizukuFileManager`.
 - `OverlayService`: `TYPE_APPLICATION_OVERLAY`, Choreographer FPS, battery `EXTRA_TEMPERATURE`, `BATTERY_PROPERTY_CURRENT_NOW`, translucent acrylic-style glass panel. FPS measured by Kira’s overlay frame cadence unless a ROM exposes system-wide FPS; current is reported in mA after microamps conversion.
