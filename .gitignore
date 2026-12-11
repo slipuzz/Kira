@@ -1,0 +1,31 @@
+# Gradle / Android build outputs
+.gradle/
+build/
+app/build/
+app-debug.apk
+app-release.apk
+*.apk
+*.aab
+*.ap_
+*.aar
+*.jar
+!gradle/wrapper/gradle-wrapper.jar
+*.keystore
+*.jks
+local.properties
+.cxx/
+.externalNativeBuild/
+.kotlin/
+captures/
+output.json
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.DS_Store
+Thumbs.db
+
+# Kira local generated files
+kira-backups/
