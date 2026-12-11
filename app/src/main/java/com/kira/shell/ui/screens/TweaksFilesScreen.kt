@@ -49,9 +49,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.kira.shell.KiraViewModel
+import com.kira.shell.R
 import com.kira.shell.files.ShizukuFileEntry
 import com.kira.shell.files.ShizukuFileManager
 import com.kira.shell.ui.components.AcrylicCard
@@ -128,29 +131,29 @@ private fun HyperOsPanel(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle(
-                title = "HyperOS tweaks",
-                subtitle = "Safe shell presets for HyperOS / Android. No root; unsupported ROM keys are reported, not hidden.",
+                title = stringResource(R.string.hyperos_title),
+                subtitle = stringResource(R.string.hyperos_subtitle),
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 Button(onClick = { viewModel.runHyperOsUnlock120Hz() }) {
                     Icon(Icons.Outlined.Bolt, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp)); Text("Unlock 120 Hz")
+                    Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.unlock_120))
                 }
                 Button(onClick = { viewModel.runHyperOsDisableAdsAnalytics() }) {
-                    Text("Disable ads + analytics")
+                    Text(stringResource(R.string.disable_ads))
                 }
             }
             Text(
-                text = "120 Hz preset clears/freezes `${com.kira.shell.system.HyperOsTweaks.POWERKEEPER_PACKAGE}` when present and requests common refresh-rate settings. Ads preset checks known `msa`, `analytics`, `systemAdSolution`, and `daemon` packages.",
+                text = stringResource(R.string.hyperos_hint),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                    Text("Animation speed", color = Color.White)
-                    Text("%.2fx".format(animationScale), color = accentColor, fontFamily = FontFamily.Monospace)
+                    Text(stringResource(R.string.animation_speed), color = Color.White)
+                    Text(stringResource(R.string.animation_speed_value, animationScale), color = accentColor, fontFamily = FontFamily.Monospace)
                 }
                 Slider(
                     value = animationScale,
@@ -162,7 +165,7 @@ private fun HyperOsPanel(
                     steps = 39,
                 )
                 Text(
-                    text = "Sets `window_animation_scale`, `transition_animation_scale`, `animator_duration_scale`. Step 0.05x.",
+                    text = stringResource(R.string.animation_hint),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -174,7 +177,7 @@ private fun HyperOsPanel(
                                 animationScale = preset
                                 viewModel.setAnimationScale(preset)
                             },
-                            label = { Text("${preset}x") },
+                            label = { Text(stringResource(R.string.animation_speed_value, preset)) },
                         )
                     }
                 }
@@ -192,6 +195,7 @@ private fun FileExplorerPanel(
     accentColor: Color,
 ) {
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
     var currentRoot by remember { mutableStateOf(ShizukuFileManager.ANDROID_DATA_ROOT) }
     var currentPath by remember { mutableStateOf(ShizukuFileManager.ANDROID_DATA_ROOT) }
     var entries by remember { mutableStateOf<List<ShizukuFileEntry>>(emptyList()) }
@@ -224,8 +228,8 @@ private fun FileExplorerPanel(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(
-                title = "Shizuku file explorer",
-                subtitle = "Open closed `Android/data` and `Android/obb`. Copy, delete, rename. Shell UID 2000, not root; ROM restrictions can still apply.",
+                title = stringResource(R.string.files_title),
+                subtitle = stringResource(R.string.files_subtitle),
             )
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -235,7 +239,7 @@ private fun FileExplorerPanel(
                         currentRoot = ShizukuFileManager.ANDROID_DATA_ROOT
                         currentPath = currentRoot
                     },
-                    label = { Text("Android/data") },
+                    label = { Text(stringResource(R.string.files_root_data)) },
                 )
                 FilterChip(
                     selected = currentRoot == ShizukuFileManager.ANDROID_OBB_ROOT,
@@ -243,9 +247,9 @@ private fun FileExplorerPanel(
                         currentRoot = ShizukuFileManager.ANDROID_OBB_ROOT
                         currentPath = currentRoot
                     },
-                    label = { Text("Android/obb") },
+                    label = { Text(stringResource(R.string.files_root_obb)) },
                 )
-                Button(onClick = { requestReload() }) { Text(if (loading) "Loading…" else "Refresh") }
+                Button(onClick = { requestReload() }) { Text(if (loading) stringResource(R.string.loading) else stringResource(R.string.refresh)) }
             }
 
             Text(currentPath, color = accentColor, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
@@ -256,14 +260,14 @@ private fun FileExplorerPanel(
                     enabled = currentPath.trimEnd('/') != currentRoot.trimEnd('/'),
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp)); Text("Up")
+                    Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.up))
                 }
-                OutlinedButton(onClick = { viewModel.showMessage("Current folder: $currentPath") }) { Text("Info") }
+                OutlinedButton(onClick = { viewModel.showMessage(context.getString(R.string.current_folder, currentPath)) }) { Text(stringResource(R.string.info)) }
             }
 
             if (entries.isEmpty()) {
                 Text(
-                    text = if (loading) "Reading folder…" else "Empty folder, unavailable path, or Shizuku not granted.",
+                    text = if (loading) stringResource(R.string.reading_folder) else stringResource(R.string.empty_folder),
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall,
                 )
@@ -276,7 +280,7 @@ private fun FileExplorerPanel(
                         accentColor = accentColor,
                         expanded = actionTarget?.path == entry.path,
                         onToggle = { actionTarget = if (actionTarget?.path == entry.path) null else entry },
-                        onOpen = { if (entry.isDirectory) currentPath = entry.path else viewModel.showMessage("File: ${entry.path}") },
+                        onOpen = { if (entry.isDirectory) currentPath = entry.path else viewModel.showMessage(context.getString(R.string.file_info, entry.path)) },
                         onCopy = {
                             copyTarget = entry
                             copyDestination = ShizukuFileManager.joinPath(currentPath, "${entry.name}.copy")
@@ -294,11 +298,11 @@ private fun FileExplorerPanel(
 
     copyTarget?.let { target ->
         TextInputDialog(
-            title = "Copy ${target.name}",
-            label = "Destination path or name in current folder",
+            title = stringResource(R.string.copy_dialog_title, target.name),
+            label = stringResource(R.string.copy_dialog_label),
             value = copyDestination,
             onValueChange = { copyDestination = it },
-            confirmLabel = "Copy",
+            confirmLabel = stringResource(R.string.copy),
             onConfirm = { destination ->
                 val finalDestination = if (destination.contains('/')) {
                     destination
@@ -307,7 +311,13 @@ private fun FileExplorerPanel(
                 }
                 scope.launch {
                     val result = ShizukuFileManager.copy(target.path, finalDestination)
-                    viewModel.showMessage(if (result.isSuccess) "Copied to $finalDestination" else "Copy failed: ${result.output}")
+                    viewModel.showMessage(
+                        if (result.isSuccess) {
+                            context.getString(R.string.copy_success, finalDestination)
+                        } else {
+                            context.getString(R.string.copy_failed, result.output)
+                        },
+                    )
                     requestReload()
                 }
                 copyTarget = null
@@ -322,16 +332,22 @@ private fun FileExplorerPanel(
 
     renameTarget?.let { target ->
         TextInputDialog(
-            title = "Rename ${target.name}",
-            label = "New name or full destination path",
+            title = stringResource(R.string.rename_dialog_title, target.name),
+            label = stringResource(R.string.rename_dialog_label),
             value = renameValue,
             onValueChange = { renameValue = it },
-            confirmLabel = "Rename",
+            confirmLabel = stringResource(R.string.rename),
             onConfirm = { newName ->
                 val destination = ShizukuFileManager.renameDestination(target.path, newName, currentPath)
                 scope.launch {
                     val result = ShizukuFileManager.rename(target.path, destination)
-                    viewModel.showMessage(if (result.isSuccess) "Renamed to $destination" else "Rename failed: ${result.output}")
+                    viewModel.showMessage(
+                        if (result.isSuccess) {
+                            context.getString(R.string.rename_success, destination)
+                        } else {
+                            context.getString(R.string.rename_failed, result.output)
+                        },
+                    )
                     requestReload()
                 }
                 renameTarget = null
@@ -346,18 +362,21 @@ private fun FileExplorerPanel(
 
     deleteTarget?.let { target ->
         ConfirmDialog(
-            title = "Delete ${target.name}?",
-            message = buildString {
-                append(target.path)
-                append("\n\n")
-                if (target.isDirectory) append("This recursively deletes a folder. ") else append("This deletes a file. ")
-                append("Kira will run `rm`. This cannot always be undone.")
-            },
-            confirmLabel = "Delete",
+            title = stringResource(R.string.delete_dialog_title, target.name),
+            message = target.path + "\n\n" +
+                (if (target.isDirectory) stringResource(R.string.delete_folder) else stringResource(R.string.delete_file)) +
+                stringResource(R.string.delete_dialog_suffix),
+            confirmLabel = stringResource(R.string.delete),
             onConfirm = {
                 scope.launch {
                     val result = ShizukuFileManager.delete(target.path)
-                    viewModel.showMessage(if (result.isSuccess) "Deleted ${target.name}" else "Delete failed: ${result.output}")
+                    viewModel.showMessage(
+                        if (result.isSuccess) {
+                            context.getString(R.string.deleted, target.name)
+                        } else {
+                            context.getString(R.string.delete_failed, result.output)
+                        },
+                    )
                     requestReload()
                 }
             },
@@ -396,31 +415,43 @@ private fun FileEntryCard(
             Spacer(Modifier.width(8.dp))
             Column(Modifier.weight(1f)) {
                 Text(entry.name, color = Color.White, maxLines = 1)
-                Text(entry.displaySize, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(fileSizeLabel(entry), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
             }
-            TextButton(onClick = onToggle) { Text(if (expanded) "Less" else "Actions") }
+            TextButton(onClick = onToggle) { Text(if (expanded) stringResource(R.string.less) else stringResource(R.string.actions)) }
         }
         if (expanded) {
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 OutlinedButton(onClick = onOpen) {
                     Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp)); Text(if (entry.isDirectory) "Open" else "Info")
+                    Spacer(Modifier.width(4.dp)); Text(if (entry.isDirectory) stringResource(R.string.open) else stringResource(R.string.info))
                 }
                 OutlinedButton(onClick = onCopy) {
                     Icon(Icons.Outlined.ContentCopy, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp)); Text("Copy")
+                    Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.copy))
                 }
                 OutlinedButton(onClick = onRename) {
                     Icon(Icons.Outlined.DriveFileRenameOutline, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp)); Text("Rename")
+                    Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.rename))
                 }
                 OutlinedButton(onClick = onDelete) {
                     Icon(Icons.Outlined.Delete, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(4.dp)); Text("Delete")
+                    Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.delete))
                 }
             }
         }
     }
+}
+
+@Composable
+private fun fileSizeLabel(entry: ShizukuFileEntry): String {
+    if (entry.isDirectory) return stringResource(R.string.folder)
+    val size = entry.sizeBytes
+    if (size < 1024) return stringResource(R.string.size_bytes, size)
+    val kib = size / 1024.0
+    if (kib < 1024) return stringResource(R.string.size_kb, kib)
+    val mib = kib / 1024.0
+    if (mib < 1024) return stringResource(R.string.size_mb, mib)
+    return stringResource(R.string.size_gb, mib / 1024.0)
 }
 
 @Composable
@@ -457,7 +488,7 @@ private fun TextInputDialog(
                     singleLine = false,
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton(onClick = onDismiss) { Text("Cancel") }
+                    TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
                     Button(
                         onClick = { if (value.isNotBlank()) onConfirm(value) },
                         enabled = value.isNotBlank(),
@@ -493,8 +524,8 @@ private fun ConsolePanel(
                 Icon(Icons.Outlined.Terminal, contentDescription = null, tint = accentColor)
                 Spacer(Modifier.width(10.dp))
                 SectionTitle(
-                    title = "Mini ADB console",
-                    subtitle = "Runs one shell command through Shizuku as ADB shell (UID 2000), not root. History saved locally.",
+                    title = stringResource(R.string.console_title),
+                    subtitle = stringResource(R.string.console_subtitle),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -502,7 +533,7 @@ private fun ConsolePanel(
             OutlinedTextField(
                 value = input,
                 onValueChange = { input = it },
-                label = { Text("Shell command, e.g. pm list packages | head") },
+                label = { Text(stringResource(R.string.console_input)) },
                 modifier = Modifier.fillMaxWidth(),
                 minLines = 1,
                 maxLines = 4,
@@ -515,16 +546,16 @@ private fun ConsolePanel(
                     },
                     enabled = input.isNotBlank(),
                     modifier = Modifier.weight(1f),
-                ) { Text("Run") }
-                OutlinedButton(onClick = viewModel::clearConsole) { Text("Clear") }
+                ) { Text(stringResource(R.string.run)) }
+                OutlinedButton(onClick = viewModel::clearConsole) { Text(stringResource(R.string.clear)) }
             }
             Button(onClick = viewModel::enableWirelessAdbTcpip5555, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Outlined.Wifi, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(8.dp)); Text("Activate wireless ADB · tcpip 5555")
+                Spacer(Modifier.width(8.dp)); Text(stringResource(R.string.wireless_adb))
             }
 
             if (history.isNotEmpty()) {
-                Text("History", color = Color.White, style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(R.string.history), color = Color.White, style = MaterialTheme.typography.titleSmall)
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                     history.takeLast(16).reversed().forEach { command ->
                         FilterChip(
@@ -536,9 +567,9 @@ private fun ConsolePanel(
                 }
             }
 
-            Text("Output", color = Color.White, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.output), color = Color.White, style = MaterialTheme.typography.titleSmall)
             Text(
-                text = consoleOutput.ifBlank { "Console output will appear here." },
+                text = consoleOutput.ifBlank { stringResource(R.string.console_empty) },
                 color = if (consoleOutput.isBlank()) MaterialTheme.colorScheme.onSurfaceVariant else Color(0xFFD7F5E8),
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,

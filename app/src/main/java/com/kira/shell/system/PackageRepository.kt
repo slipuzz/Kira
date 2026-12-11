@@ -1,6 +1,7 @@
 package com.kira.shell.system
 
 import android.content.Context
+import com.kira.shell.R
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
 import com.kira.shell.shizuku.ShizukuShell
@@ -21,12 +22,12 @@ data class KiraPackage(
         get() = !isSystem
 }
 
-enum class AppFilter(val label: String) {
-    All("All"),
-    User("User"),
-    System("System"),
-    Frozen("Frozen"),
-    Unfrozen("Unfrozen"),
+enum class AppFilter {
+    All,
+    User,
+    System,
+    Frozen,
+    Unfrozen,
 }
 
 data class BackupApkResult(
@@ -121,7 +122,7 @@ class PackageRepository(context: Context) {
     suspend fun backupApk(packageName: String): BackupApkResult = withContext(Dispatchers.IO) {
         requirePackageName(packageName)
         if (!ShizukuShell.isReady()) {
-            return@withContext BackupApkResult(false, "Shizuku is not ready.")
+            return@withContext BackupApkResult(false, ShizukuShell.localized(R.string.shell_not_ready))
         }
 
         val safePackage = packageName.replace(Regex("[^A-Za-z0-9._-]"), "_")
@@ -137,13 +138,13 @@ class PackageRepository(context: Context) {
             .toList()
 
         if (apkPaths.isEmpty()) {
-            val detail = pathResult.output.ifBlank { "pm path returned no APK." }
-            return@withContext BackupApkResult(false, "No APK path found for $packageName.\n$detail")
+            val detail = pathResult.output.ifBlank { ShizukuShell.localized(R.string.backup_no_apk_detail) }
+            return@withContext BackupApkResult(false, ShizukuShell.localized(R.string.backup_no_apk, packageName, detail))
         }
 
         val mkdir = ShizukuShell.run("mkdir -p ${ShizukuShell.shQuote(destinationDirectory)}")
         if (!mkdir.isSuccess) {
-            return@withContext BackupApkResult(false, "Cannot create backup directory.\n${mkdir.output}")
+            return@withContext BackupApkResult(false, ShizukuShell.localized(R.string.backup_mkdir_failed, mkdir.output))
         }
 
         val failures = mutableListOf<String>()
@@ -164,7 +165,7 @@ class PackageRepository(context: Context) {
         if (failures.isEmpty()) {
             BackupApkResult(
                 success = true,
-                message = "Backed up ${apkPaths.size} APK file(s) for $packageName.",
+                message = ShizukuShell.localized(R.string.backup_success, apkPaths.size, packageName),
                 destinationDirectory = destinationDirectory,
             )
         } else {
@@ -178,7 +179,7 @@ class PackageRepository(context: Context) {
 
     suspend fun installApk(uri: android.net.Uri): ShizukuShell.ShellResult = withContext(Dispatchers.IO) {
         if (!ShizukuShell.isReady()) {
-            return@withContext ShizukuShell.ShellResult("", "Shizuku is not ready.", -1)
+            return@withContext ShizukuShell.ShellResult("", ShizukuShell.localized(R.string.shell_not_ready), -1)
         }
 
         val tmpPath = "/data/local/tmp/kira-install-${System.currentTimeMillis()}.apk"
@@ -225,6 +226,6 @@ class PackageRepository(context: Context) {
     }
 
     private fun requirePackageName(packageName: String) {
-        require(packageName.isNotBlank()) { "Package name cannot be blank" }
+        require(packageName.isNotBlank()) { appContext.getString(R.string.package_name_blank) }
     }
 }

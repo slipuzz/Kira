@@ -106,7 +106,7 @@ class OverlayService : Service() {
         }
 
         val title = TextView(this).apply {
-            text = "Kira Monitor"
+            text = getString(R.string.overlay_title)
             setTextColor(accentColor)
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
@@ -162,10 +162,12 @@ class OverlayService : Service() {
 
         val currentMa = DeviceInfoReader.readBatteryCurrentMa(this)
 
-        fpsView?.text = "FPS  %d".format(currentFps)
-        tempView?.text = "Temp  %s".format(DeviceInfoReader.formatTemperature(tempC))
-        currentView?.text = "Power %s".format(DeviceInfoReader.formatCurrentMa(currentMa))
-        statusView?.text = "Safe Shizuku · no root"
+        val temperatureValue = tempC?.let { "%.1f°C".format(it) } ?: getString(R.string.overlay_temp_na)
+        val currentValue = currentMa?.let { "%.0f mA".format(it) } ?: getString(R.string.overlay_current_na)
+        fpsView?.text = getString(R.string.overlay_fps, currentFps)
+        tempView?.text = getString(R.string.overlay_temperature, temperatureValue)
+        currentView?.text = getString(R.string.overlay_current, currentValue)
+        statusView?.text = getString(R.string.overlay_safe)
     }
 
     private fun stopOverlay() {
@@ -187,10 +189,10 @@ class OverlayService : Service() {
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         val channel = NotificationChannel(
             CHANNEL_ID,
-            "Kira floating monitor",
+            getString(R.string.overlay_title),
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Foreground service for the acrylic FPS / temperature / current overlay."
+            description = getString(R.string.overlay_content)
         }
         manager.createNotificationChannel(channel)
     }
@@ -205,8 +207,8 @@ class OverlayService : Service() {
         )
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_kira_foreground)
-            .setContentTitle("Kira monitor")
-            .setContentText("Floating acrylic overlay is active")
+            .setContentTitle(getString(R.string.overlay_title))
+            .setContentText(getString(R.string.overlay_content))
             .setContentIntent(pendingIntent)
             .setOngoing(true)
             .build()

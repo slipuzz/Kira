@@ -1,6 +1,5 @@
 package com.kira.shell.ui.screens
 
-import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -19,13 +18,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Speed
-import androidx.compose.material.icons.outlined.Thermostat
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -43,18 +39,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kira.shell.KiraViewModel
+import com.kira.shell.R
 import com.kira.shell.data.KiraSettings
 import com.kira.shell.overlay.OverlayController
-import com.kira.shell.system.DeviceInfoReader
 import com.kira.shell.system.PrivateDnsPreset
 import com.kira.shell.ui.components.AcrylicCard
 import com.kira.shell.ui.components.KiraBadge
@@ -102,7 +98,7 @@ fun DashboardScreen(
             TopBannerCard(
                 settings = settings,
                 shizukuReady = shizukuReady,
-                modelName = deviceInfo.model.ifBlank { "POCO F6" },
+                modelName = deviceInfo.model.ifBlank { stringResource(R.string.model_fallback) },
                 hazeState = hazeState,
                 blurRadius = blurRadius,
                 acrylicOpacity = acrylicOpacity,
@@ -123,22 +119,22 @@ fun DashboardScreen(
                         Icon(Icons.Outlined.Shield, contentDescription = null, tint = accentColor)
                         Spacer(Modifier.width(10.dp))
                         SectionTitle(
-                            title = "Shizuku Safe Shell",
-                            subtitle = "No root. Commands run as Android shell / ADB UID 2000 when Shizuku grants permission.",
+                            title = stringResource(R.string.shizuku_safe_shell_title),
+                            subtitle = stringResource(R.string.shizuku_safe_shell_subtitle),
                             modifier = Modifier.weight(1f),
                         )
                     }
                     Text(
-                        text = if (shizukuReady) "Shizuku Active" else "Shizuku not connected",
+                        text = if (shizukuReady) stringResource(R.string.shizuku_active) else stringResource(R.string.shizuku_not_connected),
                         color = if (shizukuReady) accentColor else MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.titleMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Button(onClick = { viewModel.connectShizuku(context) }, modifier = Modifier.weight(1f)) {
-                            Text(if (shizukuReady) "Re-check" else "Connect")
+                            Text(if (shizukuReady) stringResource(R.string.recheck) else stringResource(R.string.connect))
                         }
                         OutlinedButton(onClick = { viewModel.refreshShizuku() }) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = "Refresh")
+                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.refresh))
                         }
                     }
                 }
@@ -154,16 +150,29 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionTitle("Device summary", "Refreshed locally; no cloud telemetry.")
-                    InfoRow("CPU", "${deviceInfo.cpu} · ${deviceInfo.processorCount} cores")
-                    InfoRow("Android", "${deviceInfo.androidVersion} · API ${deviceInfo.sdkInt}")
-                    InfoRow("Model", "${deviceInfo.manufacturer} ${deviceInfo.model}".trim())
-                    InfoRow("Battery temperature", DeviceInfoReader.formatTemperature(deviceInfo.batteryTemperatureC))
-                    InfoRow("Battery current", DeviceInfoReader.formatCurrentMa(deviceInfo.batteryCurrentMa))
-                    InfoRow("RAM", DeviceInfoReader.formatRam(deviceInfo))
-                    InfoRow("Platform hint", if (deviceInfo.hyperOsHint) "HyperOS / MIUI family" else "Android / HyperOS ready")
+                    SectionTitle(stringResource(R.string.device_summary), stringResource(R.string.device_summary_subtitle))
+                    InfoRow(
+                        stringResource(R.string.cpu),
+                        stringResource(
+                            R.string.cpu_value,
+                            deviceInfo.cpu.ifBlank { stringResource(R.string.unknown) },
+                            deviceInfo.processorCount,
+                        ),
+                    )
+                    InfoRow(stringResource(R.string.android), stringResource(R.string.android_value, deviceInfo.androidVersion, deviceInfo.sdkInt))
+                    InfoRow(stringResource(R.string.model), "${deviceInfo.manufacturer} ${deviceInfo.model}".trim())
+                    InfoRow(stringResource(R.string.battery_temperature), formatTemperature(deviceInfo.batteryTemperatureC))
+                    InfoRow(stringResource(R.string.battery_current), formatCurrentMa(deviceInfo.batteryCurrentMa))
+                    InfoRow(
+                        stringResource(R.string.ram),
+                        stringResource(R.string.ram_value, deviceInfo.availableRamMb, deviceInfo.totalRamMb),
+                    )
+                    InfoRow(
+                        stringResource(R.string.platform_hint),
+                        if (deviceInfo.hyperOsHint) stringResource(R.string.hyperos_family) else stringResource(R.string.android_hyperos_ready),
+                    )
                     Button(onClick = { viewModel.refreshDeviceInfo() }, modifier = Modifier.fillMaxWidth()) {
-                        Text("Refresh summary")
+                        Text(stringResource(R.string.refresh_summary))
                     }
                 }
             }
@@ -178,38 +187,39 @@ fun DashboardScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionTitle("Private DNS", "Off / Auto / AdGuard / Custom. Uses `settings put global private_dns_*` through Shizuku.")
-                    val scrollState = rememberScrollState()
+                    SectionTitle(stringResource(R.string.private_dns_title), stringResource(R.string.private_dns_subtitle))
                     Row(
-                        modifier = Modifier.horizontalScroll(scrollState),
+                        modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         PrivateDnsPreset.entries.forEach { preset ->
                             FilterChip(
                                 selected = privateDns.preset == preset,
                                 onClick = { viewModel.applyPrivateDns(preset, customDomain) },
-                                label = { Text(preset.label) },
+                                label = { Text(privateDnsLabel(preset)) },
                             )
                         }
                     }
                     Text(
-                        text = "Current: ${privateDns.mode}" + if (privateDns.specifier.isNotBlank()) " · ${privateDns.specifier}" else "",
+                        text = if (privateDns.specifier.isNotBlank()) {
+                            stringResource(R.string.dns_current_with_specifier, privateDns.mode, privateDns.specifier)
+                        } else {
+                            stringResource(R.string.dns_current, privateDns.mode)
+                        },
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
                     OutlinedTextField(
                         value = customDomain,
                         onValueChange = { customDomain = it },
-                        label = { Text("Custom domain, e.g. dns.adguard.com") },
+                        label = { Text(stringResource(R.string.custom_domain)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Button(
                         onClick = { viewModel.applyPrivateDns(PrivateDnsPreset.Custom, customDomain) },
                         modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("Apply custom domain")
-                    }
+                    ) { Text(stringResource(R.string.apply_custom_domain)) }
                 }
             }
         }
@@ -227,8 +237,8 @@ fun DashboardScreen(
                         Icon(Icons.Outlined.Speed, contentDescription = null, tint = accentColor)
                         Spacer(Modifier.width(10.dp))
                         SectionTitle(
-                            title = "Floating acrylic monitor",
-                            subtitle = "FPS, battery temperature, current in mA over all windows. Requires SYSTEM_ALERT_WINDOW.",
+                            title = stringResource(R.string.floating_monitor),
+                            subtitle = stringResource(R.string.floating_monitor_subtitle),
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -246,19 +256,37 @@ fun DashboardScreen(
                     ) {
                         Icon(Icons.Outlined.Visibility, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text(if (overlayEnabled) "Stop floating monitor" else "Start floating monitor")
+                        Text(if (overlayEnabled) stringResource(R.string.stop_floating_monitor) else stringResource(R.string.start_floating_monitor))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        KiraBadge("FPS", accentColor)
-                        KiraBadge("Battery temp", accentColor)
-                        KiraBadge("Current mA", accentColor)
-                        KiraBadge("Glass overlay", accentColor)
+                        KiraBadge(stringResource(R.string.badge_fps), accentColor)
+                        KiraBadge(stringResource(R.string.badge_battery_temp), accentColor)
+                        KiraBadge(stringResource(R.string.badge_current_ma), accentColor)
+                        KiraBadge(stringResource(R.string.badge_glass_overlay), accentColor)
                     }
                 }
             }
         }
     }
 }
+
+@Composable
+private fun privateDnsLabel(preset: PrivateDnsPreset): String = stringResource(
+    when (preset) {
+        PrivateDnsPreset.Off -> R.string.dns_off
+        PrivateDnsPreset.Auto -> R.string.dns_auto
+        PrivateDnsPreset.AdGuard -> R.string.dns_adguard
+        PrivateDnsPreset.Custom -> R.string.dns_custom
+    },
+)
+
+@Composable
+private fun formatTemperature(value: Float?): String =
+    value?.let { stringResource(R.string.temperature_value, it) } ?: stringResource(R.string.metric_na)
+
+@Composable
+private fun formatCurrentMa(value: Float?): String =
+    value?.let { stringResource(R.string.current_value, it) } ?: stringResource(R.string.metric_na)
 
 @Composable
 private fun TopBannerCard(
@@ -313,8 +341,8 @@ private fun TopBannerCard(
                     color = Color.White,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                    KiraBadge(if (shizukuReady) "Shizuku Active" else "Shizuku Ready", accentColor)
-                    KiraBadge("Safe Shell", accentColor)
+                    KiraBadge(if (shizukuReady) stringResource(R.string.shizuku_active) else stringResource(R.string.shizuku_ready), accentColor)
+                    KiraBadge(stringResource(R.string.safe_shell), accentColor)
                     KiraBadge(modelName, accentColor)
                 }
             }
@@ -330,21 +358,3 @@ private fun InfoRow(label: String, value: String) {
         Text(value, color = Color.White, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f), maxLines = 2)
     }
 }
-
-@Suppress("unused")
-@Composable
-private fun MonitorLegend(accentColor: Color) {
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Icon(Icons.Outlined.Bolt, contentDescription = null, tint = accentColor)
-        Icon(Icons.Outlined.Thermostat, contentDescription = null, tint = accentColor)
-    }
-}
-
-@Suppress("unused")
-private fun Context.applicationContextSafe(): Context = applicationContext
-
-@Suppress("unused")
-private val CardShape = RoundedCornerShape(24.dp)
-
-@Suppress("unused")
-private fun Modifier.clipCard(): Modifier = clip(RoundedCornerShape(24.dp))

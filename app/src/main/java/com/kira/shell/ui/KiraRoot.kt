@@ -41,10 +41,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
 import com.kira.shell.KiraViewModel
+import com.kira.shell.R
 import com.kira.shell.ui.components.AcrylicCard
 import com.kira.shell.ui.screens.AppsScreen
 import com.kira.shell.ui.screens.CustomizeScreen
@@ -55,11 +57,11 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import java.io.File
 
-enum class KiraTab(val label: String, val icon: ImageVector) {
-    Dashboard("Home", Icons.Outlined.Dashboard),
-    Apps("Apps", Icons.Outlined.Apps),
-    TweaksFiles("Tweaks", Icons.Outlined.Tune),
-    Customize("Customize", Icons.Outlined.Palette),
+enum class KiraTab(val labelRes: Int, val icon: ImageVector) {
+    Dashboard(R.string.tab_dashboard, Icons.Outlined.Dashboard),
+    Apps(R.string.tab_apps, Icons.Outlined.Apps),
+    TweaksFiles(R.string.tab_tweaks, Icons.Outlined.Tune),
+    Customize(R.string.tab_customize, Icons.Outlined.Palette),
 }
 
 @Composable
@@ -219,11 +221,11 @@ private fun FloatingBottomBar(
                         icon = {
                             Icon(
                                 imageVector = item.icon,
-                                contentDescription = item.label,
+                                contentDescription = stringResource(item.labelRes),
                                 modifier = Modifier.size(22.dp),
                             )
                         },
-                        label = { Text(item.label, style = MaterialTheme.typography.labelSmall) },
+                        label = { Text(stringResource(item.labelRes), style = MaterialTheme.typography.labelSmall) },
                         alwaysShowLabel = true,
                         colors = NavigationBarItemDefaults.colors(
                             selectedIconColor = accentColor,

@@ -2,6 +2,7 @@ package com.kira.shell.ui.screens
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -16,8 +17,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material.icons.outlined.Android
 import androidx.compose.material.icons.outlined.Backup
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -27,7 +28,6 @@ import androidx.compose.material.icons.outlined.InstallMobile
 import androidx.compose.material.icons.outlined.LockOpen
 import androidx.compose.material.icons.outlined.Restore
 import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material.icons.outlined.AcUnit
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -47,9 +47,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.kira.shell.KiraViewModel
+import com.kira.shell.R
 import com.kira.shell.system.AppFilter
 import com.kira.shell.system.AppOpsController
 import com.kira.shell.system.KiraPackage
@@ -110,14 +112,11 @@ fun AppsScreen(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    SectionTitle(
-                        title = "Apps & App Ops",
-                        subtitle = "System + user packages, safe reversible operations, per-app Android App Ops. Shizuku shell only; no root.",
-                    )
+                    SectionTitle(stringResource(R.string.apps_title), stringResource(R.string.apps_subtitle))
                     OutlinedTextField(
                         value = query,
                         onValueChange = { query = it },
-                        label = { Text("Search package or app name") },
+                        label = { Text(stringResource(R.string.search)) },
                         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
@@ -130,18 +129,22 @@ fun AppsScreen(
                             FilterChip(
                                 selected = filter == item,
                                 onClick = { filter = item },
-                                label = { Text(item.label) },
+                                label = { Text(appFilterLabel(item)) },
                             )
                         }
                     }
                     Text(
-                        text = if (packagesLoading) "Loading packages…" else "${filtered.size} shown / ${packages.size} total",
+                        text = if (packagesLoading) {
+                            stringResource(R.string.packages_loading)
+                        } else {
+                            stringResource(R.string.packages_count, filtered.size, packages.size)
+                        },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { viewModel.refreshPackages() }, modifier = Modifier.weight(1f)) { Text("Refresh") }
-                        OutlinedButton(onClick = { viewModel.selectPackage(null) }) { Text("Clear") }
+                        Button(onClick = { viewModel.refreshPackages() }, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.refresh)) }
+                        OutlinedButton(onClick = { viewModel.selectPackage(null) }) { Text(stringResource(R.string.clear)) }
                     }
                 }
             }
@@ -160,8 +163,8 @@ fun AppsScreen(
                         Icon(Icons.Outlined.InstallMobile, contentDescription = null, tint = accentColor)
                         Spacer(Modifier.width(10.dp))
                         SectionTitle(
-                            title = "APK installer",
-                            subtitle = "Uses `pm install --bypass-low-target-sdk-block`. Review APKs from trusted sources.",
+                            title = stringResource(R.string.apk_installer),
+                            subtitle = stringResource(R.string.apk_installer_subtitle),
                             modifier = Modifier.weight(1f),
                         )
                     }
@@ -171,7 +174,7 @@ fun AppsScreen(
                     ) {
                         Icon(Icons.Outlined.FolderOpen, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Choose APK")
+                        Text(stringResource(R.string.choose_apk))
                     }
                 }
             }
@@ -211,13 +214,13 @@ fun AppsScreen(
 
     pendingFreeze?.let { pkg ->
         ConfirmDialog(
-            title = if (pkg.isFrozen) "Unfreeze app?" else "Freeze app?",
+            title = if (pkg.isFrozen) stringResource(R.string.pending_unfreeze_title) else stringResource(R.string.pending_freeze_title),
             message = if (pkg.isFrozen) {
-                "Run `pm enable` for ${pkg.packageName}."
+                stringResource(R.string.pending_unfreeze_message, pkg.packageName)
             } else {
-                "Run `pm disable-user` for ${pkg.packageName}. You can unfreeze it anytime. System-app behavior varies by ROM."
+                stringResource(R.string.pending_freeze_message, pkg.packageName)
             },
-            confirmLabel = if (pkg.isFrozen) "Unfreeze" else "Freeze",
+            confirmLabel = if (pkg.isFrozen) stringResource(R.string.unfreeze) else stringResource(R.string.freeze),
             onConfirm = { viewModel.freezePackage(pkg, freeze = !pkg.isFrozen) },
             onDismiss = { pendingFreeze = null },
             hazeState = hazeState,
@@ -229,14 +232,9 @@ fun AppsScreen(
 
     pendingUninstall?.let { pkg ->
         ConfirmDialog(
-            title = "Safe uninstall for user 0?",
-            message = buildString {
-                append("Package: ${pkg.packageName}\n\n")
-                append("Command: pm uninstall -k --user 0 ${pkg.packageName}\n\n")
-                append("Removes it for current user, keeps app data/cache with -k. Restore uses `cmd package install-existing`. ")
-                append("System app restoration depends on ROM; back up APK first if needed.")
-            },
-            confirmLabel = "Uninstall safe",
+            title = stringResource(R.string.safe_uninstall_title),
+            message = stringResource(R.string.safe_uninstall_message, pkg.packageName),
+            confirmLabel = stringResource(R.string.safe_uninstall),
             onConfirm = { viewModel.safeUninstall(pkg) },
             onDismiss = { pendingUninstall = null },
             hazeState = hazeState,
@@ -247,6 +245,17 @@ fun AppsScreen(
         )
     }
 }
+
+@Composable
+private fun appFilterLabel(filter: AppFilter): String = stringResource(
+    when (filter) {
+        AppFilter.All -> R.string.filter_all
+        AppFilter.User -> R.string.filter_user
+        AppFilter.System -> R.string.filter_system
+        AppFilter.Frozen -> R.string.filter_frozen
+        AppFilter.Unfrozen -> R.string.filter_unfrozen
+    },
+)
 
 @Composable
 private fun PackageCard(
@@ -280,37 +289,37 @@ private fun PackageCard(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
-                KiraBadge(if (pkg.isSystem) "System" else "User", accentColor)
-                KiraBadge(if (pkg.isFrozen) "Frozen" else "Active", accentColor)
-                pkg.versionName?.let { KiraBadge("v$it", accentColor) }
+                KiraBadge(if (pkg.isSystem) stringResource(R.string.badge_system) else stringResource(R.string.badge_user), accentColor)
+                KiraBadge(if (pkg.isFrozen) stringResource(R.string.badge_frozen) else stringResource(R.string.badge_active), accentColor)
+                pkg.versionName?.let { KiraBadge(stringResource(R.string.version_badge, it), accentColor) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.horizontalScroll(rememberScrollState())) {
                 if (pkg.isFrozen) {
                     OutlinedButton(onClick = onUnfreeze) {
                         Icon(Icons.Outlined.LockOpen, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp)); Text("Unfreeze")
+                        Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.unfreeze))
                     }
                 } else {
                     OutlinedButton(onClick = onFreeze) {
                         Icon(Icons.Outlined.AcUnit, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp)); Text("Freeze")
+                        Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.freeze))
                     }
                 }
                 OutlinedButton(onClick = onUninstall) {
                     Icon(Icons.Outlined.DeleteSweep, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp)); Text("Uninstall")
+                    Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.uninstall))
                 }
                 OutlinedButton(onClick = onRestore) {
                     Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp)); Text("Restore")
+                    Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.restore))
                 }
                 OutlinedButton(onClick = onBackupApk) {
                     Icon(Icons.Outlined.Backup, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp)); Text("Backup APK")
+                    Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.backup_apk))
                 }
                 OutlinedButton(onClick = onOpen) {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp)); Text("App Ops")
+                    Spacer(Modifier.width(4.dp)); Text(stringResource(R.string.app_ops))
                 }
             }
         }
@@ -336,18 +345,15 @@ private fun PackageDetailsCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionTitle(
-                title = "Selected app: ${pkg.label}",
-                subtitle = pkg.packageName,
-            )
-            Button(onClick = onRefreshAppOps, modifier = Modifier.fillMaxWidth()) { Text("Refresh App Ops") }
+            SectionTitle(stringResource(R.string.selected_app, pkg.label), pkg.packageName)
+            Button(onClick = onRefreshAppOps, modifier = Modifier.fillMaxWidth()) { Text(stringResource(R.string.refresh_app_ops)) }
             AppOpsController.OPS.forEach { op ->
                 HorizontalDivider(color = Color.White.copy(alpha = 0.08f))
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(op.label, color = Color.White, style = MaterialTheme.typography.titleSmall)
+                    Text(appOpLabel(op.op), color = Color.White, style = MaterialTheme.typography.titleSmall)
                     Text(op.op, color = accentColor, style = MaterialTheme.typography.labelSmall)
                     Text(
-                        appOps[op.op] ?: "Querying `appops get`…",
+                        appOps[op.op] ?: stringResource(R.string.app_op_querying),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         style = MaterialTheme.typography.bodySmall,
                     )
@@ -356,7 +362,7 @@ private fun PackageDetailsCard(
                             FilterChip(
                                 selected = appOps[op.op]?.contains(mode, ignoreCase = true) == true,
                                 onClick = { onSetAppOp(op.op, mode) },
-                                label = { Text(mode) },
+                                label = { Text(appOpModeLabel(mode)) },
                             )
                         }
                     }
@@ -364,10 +370,31 @@ private fun PackageDetailsCard(
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "READ_CLIPBOARD, WAKE_LOCK and RUN_IN_BACKGROUND are sent with `appops set`. Denying ops can break app features; re-allow anytime.",
+                text = stringResource(R.string.app_ops_footer),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 style = MaterialTheme.typography.bodySmall,
             )
         }
     }
+}
+
+@Composable
+private fun appOpLabel(op: String): String {
+    val resource = when (op) {
+        "RUN_IN_BACKGROUND" -> R.string.app_op_run_background
+        "WAKE_LOCK" -> R.string.app_op_wake_lock
+        "READ_CLIPBOARD" -> R.string.app_op_read_clipboard
+        else -> return op
+    }
+    return stringResource(resource)
+}
+
+@Composable
+private fun appOpModeLabel(mode: String): String {
+    val resource = when (mode) {
+        "allow" -> R.string.app_op_mode_allow
+        "deny" -> R.string.app_op_mode_deny
+        else -> return mode
+    }
+    return stringResource(resource)
 }

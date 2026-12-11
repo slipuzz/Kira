@@ -2,13 +2,18 @@ package com.kira.shell.shizuku
 
 import android.content.Context
 import androidx.annotation.Keep
+import com.kira.shell.R
 import org.json.JSONObject
 import java.io.FileOutputStream
 import java.util.concurrent.CompletableFuture
 
 class ShizukuUserService() : IShizukuShellService.Stub() {
+    private var appContext: Context? = null
+
     @Keep
-    constructor(@Suppress("UNUSED_PARAMETER") context: Context) : this()
+    constructor(@Suppress("UNUSED_PARAMETER") context: Context) : this() {
+        appContext = context.applicationContext
+    }
 
     override fun destroy() {
         System.exit(0)
@@ -33,7 +38,8 @@ class ShizukuUserService() : IShizukuShellService.Stub() {
             shellResultJson(stdout = stdout, stderr = stderr, exitCode = exitCode)
         } catch (t: InterruptedException) {
             Thread.currentThread().interrupt()
-            shellResultJson("", t.message ?: "Command interrupted", -1)
+            val message = t.message ?: appContext?.getString(R.string.command_interrupted).orEmpty()
+            shellResultJson("", message, -1)
         } catch (t: Throwable) {
             shellResultJson("", t.message ?: t.javaClass.simpleName, -1)
         }

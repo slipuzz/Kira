@@ -2,10 +2,13 @@ package com.kira.shell.shizuku
 
 import android.content.ComponentName
 import android.content.ContentResolver
+import android.content.Context
 import android.content.ServiceConnection
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.IBinder
+import androidx.annotation.StringRes
+import com.kira.shell.R
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
@@ -33,6 +36,9 @@ object ShizukuShell {
     private const val APPLICATION_PACKAGE = "com.kira.shell"
 
     @Volatile
+    private var appContext: Context? = null
+
+    @Volatile
     private var service: IShizukuShellService? = null
 
     @Volatile
@@ -55,7 +61,7 @@ object ShizukuShell {
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, binder: IBinder?) {
             if (binder == null || !binder.pingBinder()) {
-                connectedSignal?.completeExceptionally(IllegalStateException("Shizuku returned an invalid shell binder."))
+                connectedSignal?.completeExceptionally(IllegalStateException(s(R.string.shell_bind_failed)))
                 binding = false
                 return
             }
@@ -70,6 +76,10 @@ object ShizukuShell {
         }
     }
 
+    fun initialize(context: Context) {
+        appContext = context.applicationContext
+    }
+
     fun isAvailable(): Boolean = runCatching { Shizuku.pingBinder() }.getOrDefault(false)
 
     fun isPermissionGranted(): Boolean = runCatching {
@@ -81,23 +91,23 @@ object ShizukuShell {
     fun shizukuUid(): Int = runCatching { Shizuku.getUid() }.getOrDefault(-1)
 
     suspend fun run(command: String): ShellResult = withContext(Dispatchers.IO) {
-        if (command.isBlank()) return@withContext ShellResult("", "Empty command", -1)
+        if (command.isBlank()) return@withContext ShellResult("", s(R.string.empty_command), -1)
         if (!isReady()) return@withContext notReady()
 
         val shellService = try {
             obtainService()
         } catch (t: Throwable) {
-            return@withContext ShellResult("", t.message ?: "Could not bind Kira shell UserService through Shizuku.", -1)
+            return@withContext ShellResult("", t.message ?: s(R.string.shell_bind_failed), -1)
         } ?: return@withContext ShellResult(
             stdout = "",
-            stderr = "Could not bind Kira shell UserService through Shizuku.",
+            stderr = s(R.string.shell_bind_failed),
             exitCode = -1,
         )
 
         try {
             parseShellResult(shellService.exec(command))
         } catch (t: Throwable) {
-            ShellResult("", t.message ?: "Shizuku command failed", -1)
+            ShellResult("", t.message ?: s(R.string.shell_exec_failed), -1)
         }
     }
 
@@ -111,16 +121,16 @@ object ShizukuShell {
         val shellService = try {
             obtainService()
         } catch (t: Throwable) {
-            return@withContext ShellResult("", t.message ?: "Could not bind Kira shell UserService through Shizuku.", -1)
+            return@withContext ShellResult("", t.message ?: s(R.string.shell_bind_failed), -1)
         } ?: return@withContext ShellResult(
             stdout = "",
-            stderr = "Could not bind Kira shell UserService through Shizuku.",
+            stderr = s(R.string.shell_bind_failed),
             exitCode = -1,
         )
 
         try {
             val input = contentResolver.openInputStream(uri)
-                ?: return@withContext ShellResult("", "Cannot open selected APK", -1)
+                ?: return@withContext ShellResult("", s(R.string.cannot_open_apk), -1)
 
             var append = false
             input.use { stream ->
@@ -139,18 +149,20 @@ object ShizukuShell {
 
             ShellResult("", "", 0)
         } catch (t: Throwable) {
-            ShellResult("", t.message ?: "Failed to copy APK through Shizuku", -1)
+            ShellResult("", t.message ?: s(R.string.shell_copy_failed), -1)
         }
     }
 
     fun shQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+
+    fun localized(@StringRes id: Int, vararg args: Any): String = s(id, *args)
 
     fun shellResultSummary(result: ShellResult, successMessage: String): String {
         val body = result.output
         return if (result.isSuccess) {
             listOf(successMessage, body).filter { it.isNotBlank() }.joinToString("\n")
         } else {
-            listOf("Command failed (${result.exitCode})", body).filter { it.isNotBlank() }.joinToString("\n")
+            listOf(s(R.string.command_failed, result.exitCode), body).filter { it.isNotBlank() }.joinToString("\n")
         }
     }
 
@@ -206,7 +218,10 @@ object ShizukuShell {
 
     private fun notReady(): ShellResult = ShellResult(
         stdout = "",
-        stderr = "Shizuku is not ready. Start Shizuku, grant Kira permission, and try again.",
+        stderr = s(R.string.shell_not_ready),
         exitCode = -1,
     )
+
+    private fun s(@StringRes id: Int, vararg args: Any): String =
+        appContext?.getString(id, *args).orEmpty()
 }

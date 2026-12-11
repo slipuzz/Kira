@@ -48,9 +48,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil.compose.AsyncImage
 import com.kira.shell.KiraViewModel
+import com.kira.shell.R
 import com.kira.shell.data.KiraSettings
 import com.kira.shell.ui.components.AcrylicCard
 import com.kira.shell.ui.components.SectionTitle
@@ -124,8 +126,8 @@ private fun BannerCustomizationCard(
                 Icon(Icons.Outlined.Palette, contentDescription = null, tint = accentColor)
                 Spacer(Modifier.width(10.dp))
                 SectionTitle(
-                    title = "Customize Kira",
-                    subtitle = "Top banner, wallpaper, acrylic, accents. Saved locally in Jetpack DataStore.",
+                    title = stringResource(R.string.customize_title),
+                    subtitle = stringResource(R.string.customize_subtitle),
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -157,7 +159,7 @@ private fun BannerCustomizationCard(
             OutlinedTextField(
                 value = settings.title,
                 onValueChange = { viewModel.setTitle(it) },
-                label = { Text("Banner title") },
+                label = { Text(stringResource(R.string.banner_title)) },
                 placeholder = { Text(KiraSettings.DEFAULT_TITLE) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -168,9 +170,9 @@ private fun BannerCustomizationCard(
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(6.dp)); Text("Choose banner")
+                    Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.choose_banner))
                 }
-                OutlinedButton(onClick = { viewModel.clearBannerImage() }) { Text("Reset") }
+                OutlinedButton(onClick = { viewModel.clearBannerImage() }) { Text(stringResource(R.string.reset)) }
             }
         }
     }
@@ -195,7 +197,7 @@ private fun WallpaperCustomizationCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionTitle("App wallpaper", "Whole-app background. Choose from gallery; reset returns to Kira accent gradient.")
+            SectionTitle(stringResource(R.string.app_wallpaper), stringResource(R.string.app_wallpaper_subtitle))
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -218,8 +220,8 @@ private fun WallpaperCustomizationCard(
                 Button(
                     onClick = { wallpaperPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                     modifier = Modifier.weight(1f),
-                ) { Text("Choose wallpaper") }
-                OutlinedButton(onClick = { viewModel.clearWallpaper() }) { Text("Reset") }
+                ) { Text(stringResource(R.string.choose_wallpaper)) }
+                OutlinedButton(onClick = { viewModel.clearWallpaper() }) { Text(stringResource(R.string.reset)) }
             }
         }
     }
@@ -244,23 +246,23 @@ private fun AcrylicCustomizationCard(
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            SectionTitle("Acrylic + accents", "Real Haze backdrop blur, tint opacity, floating navigation, glass cards, dialogs.")
+            SectionTitle(stringResource(R.string.acrylic_title), stringResource(R.string.acrylic_subtitle))
             SliderSetting(
-                title = "Blur Radius",
-                valueLabel = "${settings.blurRadius.toInt()} dp",
+                title = stringResource(R.string.blur_radius),
+                valueLabel = stringResource(R.string.blur_value, settings.blurRadius.toInt()),
                 value = settings.blurRadius,
                 valueRange = 0f..48f,
                 onValueChange = { value -> viewModel.setBlurRadius(value) },
             )
             SliderSetting(
-                title = "Acrylic opacity",
-                valueLabel = "%.2f".format(settings.acrylicOpacity),
+                title = stringResource(R.string.acrylic_opacity),
+                valueLabel = stringResource(R.string.percent_value, settings.acrylicOpacity),
                 value = settings.acrylicOpacity,
                 valueRange = 0.05f..0.95f,
                 onValueChange = { value -> viewModel.setAcrylicOpacity(value) },
             )
 
-            Text("Accent color", color = Color.White, style = MaterialTheme.typography.titleSmall)
+            Text(stringResource(R.string.accent_color), color = Color.White, style = MaterialTheme.typography.titleSmall)
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -284,11 +286,11 @@ private fun AcrylicCustomizationCard(
                 OutlinedTextField(
                     value = hexInput,
                     onValueChange = { hexInput = it },
-                    label = { Text("#RRGGBB") },
+                    label = { Text(stringResource(R.string.hex_color)) },
                     singleLine = true,
                     modifier = Modifier.weight(1f),
                 )
-                Button(onClick = { parseHexColor(hexInput)?.let { viewModel.setAccentColor(it) } }) { Text("Apply") }
+                Button(onClick = { parseHexColor(hexInput)?.let { viewModel.setAccentColor(it) } }) { Text(stringResource(R.string.apply)) }
             }
         }
     }
@@ -313,25 +315,25 @@ private fun BackupCustomizationCard(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             SectionTitle(
-                title = "Frozen packages backup",
-                subtitle = "Export/import frozen package list as JSON. Import applies `pm disable-user`; it does not unfreeze packages absent from JSON.",
+                title = stringResource(R.string.frozen_backup_title),
+                subtitle = stringResource(R.string.frozen_backup_subtitle),
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(onClick = { exportPicker.launch("kira-frozen-packages.json") }, modifier = Modifier.weight(1f)) {
                     Icon(Icons.Outlined.Upload, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(6.dp)); Text("Export JSON")
+                    Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.export_json))
                 }
                 OutlinedButton(
                     onClick = { importPicker.launch(arrayOf("application/json", "text/plain", "*/*")) },
                     modifier = Modifier.weight(1f),
                 ) {
                     Icon(Icons.Outlined.Download, contentDescription = null, modifier = Modifier.size(17.dp))
-                    Spacer(Modifier.width(6.dp)); Text("Import JSON")
+                    Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.import_json))
                 }
             }
             OutlinedButton(onClick = { viewModel.refreshPackages() }, modifier = Modifier.fillMaxWidth()) {
                 Icon(Icons.Outlined.Restore, contentDescription = null, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(6.dp)); Text("Refresh frozen list")
+                Spacer(Modifier.width(6.dp)); Text(stringResource(R.string.refresh_frozen))
             }
         }
     }

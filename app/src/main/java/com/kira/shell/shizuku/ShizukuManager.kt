@@ -2,6 +2,7 @@ package com.kira.shell.shizuku
 
 import android.content.Context
 import android.content.Intent
+import com.kira.shell.R
 import rikka.shizuku.Shizuku
 
 object ShizukuManager {
@@ -32,13 +33,16 @@ object ShizukuManager {
         return true
     }
 
-    fun connectOrRequest(context: Context): String = when {
-        isReady() -> "Shizuku is active. Commands run as ADB shell (UID ${ShizukuShell.shizukuUid()}), not root."
-        isAvailable() -> {
-            requestPermission()
-            "Permission requested. Confirm Kira in Shizuku."
+    fun connectOrRequest(context: Context): String {
+        val appContext = context.applicationContext
+        return when {
+            isReady() -> appContext.getString(R.string.shizuku_connect_ready, ShizukuShell.shizukuUid())
+            isAvailable() -> {
+                requestPermission()
+                appContext.getString(R.string.shizuku_permission_requested)
+            }
+            openShizukuApp(appContext) -> appContext.getString(R.string.shizuku_open_app)
+            else -> appContext.getString(R.string.shizuku_not_installed)
         }
-        openShizukuApp(context) -> "Shizuku app opened. Start it and grant Kira permission."
-        else -> "Shizuku is not installed. Install/start Shizuku, then return to Kira."
     }
 }

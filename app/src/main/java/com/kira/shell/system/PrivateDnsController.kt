@@ -2,11 +2,11 @@ package com.kira.shell.system
 
 import com.kira.shell.shizuku.ShizukuShell
 
-enum class PrivateDnsPreset(val label: String) {
-    Off("Off"),
-    Auto("Auto"),
-    AdGuard("AdGuard"),
-    Custom("Custom"),
+enum class PrivateDnsPreset {
+    Off,
+    Auto,
+    AdGuard,
+    Custom,
 }
 
 data class PrivateDnsState(
@@ -37,7 +37,11 @@ object PrivateDnsController {
         return PrivateDnsState(mode = mode, specifier = specifier)
     }
 
-    suspend fun apply(preset: PrivateDnsPreset, customDomain: String = ""): ShizukuShell.ShellResult {
+    suspend fun apply(
+        preset: PrivateDnsPreset,
+        customDomain: String,
+        customDomainRequiredMessage: String,
+    ): ShizukuShell.ShellResult {
         val commands = when (preset) {
             PrivateDnsPreset.Off -> listOf(
                 "settings put global private_dns_mode off",
@@ -52,7 +56,7 @@ object PrivateDnsController {
             PrivateDnsPreset.Custom -> {
                 val domain = customDomain.trim()
                 if (domain.isBlank()) {
-                    return ShizukuShell.ShellResult("", "Custom Private DNS domain cannot be empty.", -1)
+                    return ShizukuShell.ShellResult("", customDomainRequiredMessage, -1)
                 }
                 listOf(
                     "settings put global private_dns_mode hostname",

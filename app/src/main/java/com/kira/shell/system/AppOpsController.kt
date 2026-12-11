@@ -1,12 +1,13 @@
 package com.kira.shell.system
 
+import com.kira.shell.R
 import com.kira.shell.shizuku.ShizukuShell
 
 object AppOpsController {
     val OPS = listOf(
-        AppOp("RUN_IN_BACKGROUND", "Background activity"),
-        AppOp("WAKE_LOCK", "Wake locks"),
-        AppOp("READ_CLIPBOARD", "Clipboard reads"),
+        AppOp("RUN_IN_BACKGROUND"),
+        AppOp("WAKE_LOCK"),
+        AppOp("READ_CLIPBOARD"),
     )
 
     val MODES = listOf("allow", "deny")
@@ -20,7 +21,7 @@ object AppOpsController {
     suspend fun queryAll(packageName: String): Map<String, String> {
         return OPS.associate { op ->
             val result = query(packageName, op.op)
-            op.op to result.output.ifBlank { "No App Ops output." }
+            op.op to result.output.ifBlank { ShizukuShell.localized(R.string.no_app_ops_output) }
         }
     }
 
@@ -34,5 +35,4 @@ object AppOpsController {
 
 data class AppOp(
     val op: String,
-    val label: String,
 )

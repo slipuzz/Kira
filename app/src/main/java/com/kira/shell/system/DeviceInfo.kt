@@ -6,7 +6,6 @@ import android.content.Intent
 import android.content.IntentFilter
 import android.os.BatteryManager
 import android.os.Build
-import java.io.File
 import kotlin.math.roundToInt
 
 data class DeviceSummary(
@@ -60,9 +59,9 @@ object DeviceInfoReader {
         ).joinToString(" ").lowercase()
 
         return DeviceSummary(
-            model = Build.MODEL.ifBlank { "POCO F6" },
-            manufacturer = Build.MANUFACTURER.ifBlank { "Unknown" },
-            androidVersion = Build.VERSION.RELEASE.ifBlank { "Unknown" },
+            model = Build.MODEL,
+            manufacturer = Build.MANUFACTURER,
+            androidVersion = Build.VERSION.RELEASE,
             sdkInt = Build.VERSION.SDK_INT,
             cpu = readCpuName(),
             totalRamMb = memoryInfo.totalMem / (1024L * 1024L),
@@ -95,29 +94,22 @@ object DeviceInfoReader {
         return value / 1000f
     }
 
-    fun formatTemperature(value: Float?): String =
-        value?.let { "%.1f°C".format(it) } ?: "Temp N/A"
-
-    fun formatCurrentMa(value: Float?): String =
-        value?.let { "%.0f mA".format(it) } ?: "Current N/A"
-
-    fun formatRam(summary: DeviceSummary): String =
-        "${summary.availableRamMb} MB free / ${summary.totalRamMb} MB"
-
     fun roundToStep(value: Float, step: Float): Float =
         (value / step).roundToInt() * step
 
     private fun readCpuName(): String {
-        val fromProc = runCatching {
-            File("/proc/cpuinfo").readLines().firstOrNull { line ->
-                line.startsWith("Hardware", ignoreCase = true) ||
-                    line.startsWith("model name", ignoreCase = true) ||
-                    line.startsWith("Processor", ignoreCase = true)
-            }?.substringAfter(":")?.trim()
-        }.getOrNull()
+        // Android 12+ exposes the actual SoC model; /proc/cpuinfo can be empty or restricted.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val socModel = Build.SOC_MODEL.trim()
+            if (socModel.isNotBlank() && socModel != "0" && !socModel.equals("unknown", ignoreCase = true)) {
+                return socModel
+            }
+        }
 
-        if (!fromProc.isNullOrBlank()) return fromProc
-        if (Build.VERSION.SDK_INT >= 31 && Build.SOC_MODEL.isNotBlank()) return Build.SOC_MODEL
-        return Build.HARDWARE.ifBlank { "Unknown CPU" }
+        val hardware = Build.HARDWARE.trim()
+        if (hardware.isNotBlank() && hardware != "0" && !hardware.equals("unknown", ignoreCase = true)) {
+            return hardware
+        }
+        return ""
     }
 }

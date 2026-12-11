@@ -84,9 +84,9 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
             refreshShizuku()
             if (grantResult == PackageManager.PERMISSION_GRANTED) {
                 refreshPackages()
-                _message.value = "Shizuku permission granted. Safe Shell ready (ADB shell, no root)."
+                _message.value = appContext.getString(R.string.shizuku_permission_granted)
             } else {
-                _message.value = "Shizuku permission denied."
+                _message.value = appContext.getString(R.string.shizuku_permission_denied)
             }
         }
     }
@@ -98,7 +98,7 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
 
     private val binderDeadListener = Shizuku.OnBinderDeadListener {
         _shizukuReady.value = false
-        _message.value = "Shizuku binder disconnected."
+        _message.value = appContext.getString(R.string.shizuku_binder_disconnected)
     }
 
     init {
@@ -140,7 +140,7 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
             _packagesLoading.value = true
             val result = runCatching { packageRepository.loadPackages() }
                 .getOrElse {
-                    _message.value = it.message ?: "Failed to load packages."
+                    _message.value = it.message ?: appContext.getString(R.string.package_operation_failed)
                     emptyList()
                 }
             _packages.value = result
@@ -162,7 +162,7 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
         val packageName = _selectedPackage.value?.packageName ?: return
         viewModelScope.launch {
             val result = runCatching { AppOpsController.queryAll(packageName) }
-                .getOrElse { mapOf("ERROR" to (it.message ?: "App Ops query failed.")) }
+                .getOrElse { mapOf("ERROR" to (it.message ?: appContext.getString(R.string.app_op_failed))) }
             _appOps.value = result
         }
     }
@@ -171,8 +171,11 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
         val packageName = _selectedPackage.value?.packageName ?: return
         viewModelScope.launch {
             val result = runCatching { AppOpsController.setMode(packageName, op, mode) }
-                .getOrElse { ShellResult("", it.message ?: "appops failed", -1) }
-            _message.value = ShizukuShell.shellResultSummary(result, "$op set to $mode for $packageName")
+                .getOrElse { ShellResult("", it.message ?: appContext.getString(R.string.app_op_failed), -1) }
+            _message.value = ShizukuShell.shellResultSummary(
+                result,
+                appContext.getString(R.string.app_op_success, op, mode, packageName),
+            )
             refreshSelectedAppOps()
         }
     }
@@ -181,9 +184,9 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             val result = runCatching {
                 if (freeze) packageRepository.freeze(packageInfo.packageName) else packageRepository.unfreeze(packageInfo.packageName)
-            }.getOrElse { ShellResult("", it.message ?: "Package operation failed", -1) }
-            val action = if (freeze) "Freeze" else "Unfreeze"
-            _message.value = ShizukuShell.shellResultSummary(result, "$action sent for ${packageInfo.packageName}")
+            }.getOrElse { ShellResult("", it.message ?: appContext.getString(R.string.package_operation_failed), -1) }
+            val action = appContext.getString(if (freeze) R.string.freeze_success else R.string.unfreeze_success, packageInfo.packageName)
+            _message.value = ShizukuShell.shellResultSummary(result, action)
             refreshPackages()
         }
     }
@@ -191,10 +194,10 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
     fun safeUninstall(packageInfo: KiraPackage) {
         viewModelScope.launch {
             val result = runCatching { packageRepository.safeUninstall(packageInfo.packageName) }
-                .getOrElse { ShellResult("", it.message ?: "Uninstall failed", -1) }
+                .getOrElse { ShellResult("", it.message ?: appContext.getString(R.string.uninstall_failed), -1) }
             _message.value = ShizukuShell.shellResultSummary(
                 result,
-                "Safe uninstall sent for ${packageInfo.packageName}; data kept, restore with install-existing.",
+                appContext.getString(R.string.safe_uninstall_success, packageInfo.packageName),
             )
             refreshPackages()
         }
@@ -203,8 +206,8 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
     fun restorePackage(packageInfo: KiraPackage) {
         viewModelScope.launch {
             val result = runCatching { packageRepository.restore(packageInfo.packageName) }
-                .getOrElse { ShellResult("", it.message ?: "Restore failed", -1) }
-            _message.value = ShizukuShell.shellResultSummary(result, "Restore sent for ${packageInfo.packageName}")
+                .getOrElse { ShellResult("", it.message ?: appContext.getString(R.string.restore_failed), -1) }
+            _message.value = ShizukuShell.shellResultSummary(result, appContext.getString(R.string.restore_success, packageInfo.packageName))
             refreshPackages()
         }
     }
@@ -212,10 +215,10 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
     fun backupApk(packageInfo: KiraPackage) {
         viewModelScope.launch {
             val result = runCatching { packageRepository.backupApk(packageInfo.packageName) }
-                .getOrElse { com.kira.shell.system.BackupApkResult(false, it.message ?: "Backup failed") }
+                .getOrElse { com.kira.shell.system.BackupApkResult(false, it.message ?: appContext.getString(R.string.backup_failed)) }
             _message.value = listOfNotNull(
                 result.message,
-                result.destinationDirectory?.let { "Directory: $it" },
+                result.destinationDirectory?.let { appContext.getString(R.string.backup_directory, it) },
             ).joinToString("\n")
         }
     }
@@ -223,10 +226,10 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
     fun installApk(uri: Uri) {
         viewModelScope.launch {
             val result = runCatching { packageRepository.installApk(uri) }
-                .getOrElse { ShellResult("", it.message ?: "APK install failed", -1) }
+                .getOrElse { ShellResult("", it.message ?: appContext.getString(R.string.apk_install_failed), -1) }
             _message.value = ShizukuShell.shellResultSummary(
                 result,
-                "APK install requested with pm install --bypass-low-target-sdk-block.",
+                appContext.getString(R.string.apk_install_success),
             )
             refreshPackages()
         }
@@ -243,38 +246,43 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
     fun applyPrivateDns(preset: PrivateDnsPreset, customDomain: String) {
         viewModelScope.launch {
             if (preset == PrivateDnsPreset.Custom) repository.setPrivateDnsCustomDomain(customDomain)
-            val result = runCatching { PrivateDnsController.apply(preset, customDomain) }
-                .getOrElse { ShellResult("", it.message ?: "Private DNS update failed", -1) }
-            _message.value = ShizukuShell.shellResultSummary(result, "Private DNS: ${preset.label}")
+            val result = runCatching {
+                PrivateDnsController.apply(
+                    preset = preset,
+                    customDomain = customDomain,
+                    customDomainRequiredMessage = appContext.getString(R.string.private_dns_custom_required),
+                )
+            }.getOrElse { ShellResult("", it.message ?: appContext.getString(R.string.private_dns_failed), -1) }
+            _message.value = ShizukuShell.shellResultSummary(result, appContext.getString(R.string.private_dns_success, privateDnsLabel(preset)))
             refreshPrivateDns()
         }
     }
 
-    fun runHyperOsUnlock120Hz() = runShellOperation("HyperOS 120 Hz preset") { HyperOsTweaks.unlock120Hz() }
-    fun runHyperOsDisableAdsAnalytics() = runShellOperation("HyperOS ads / analytics preset") { HyperOsTweaks.disableAdsAndAnalytics() }
+    fun runHyperOsUnlock120Hz() = runShellOperation(appContext.getString(R.string.unlock_120)) { HyperOsTweaks.unlock120Hz(appContext) }
+    fun runHyperOsDisableAdsAnalytics() = runShellOperation(appContext.getString(R.string.disable_ads)) { HyperOsTweaks.disableAdsAndAnalytics(appContext) }
 
     fun setAnimationScale(scale: Float) {
         val rounded = DeviceInfoReader.roundToStep(scale.coerceIn(0f, 2f), 0.05f)
             .coerceIn(0f, 2f)
         viewModelScope.launch {
             repository.setAnimationScale(rounded)
-            val output = runCatching { HyperOsTweaks.setAnimationScale(rounded) }
-                .getOrElse { it.message ?: "Animation scale update failed" }
+            val output = runCatching { HyperOsTweaks.setAnimationScale(appContext, rounded) }
+                .getOrElse { it.message ?: appContext.getString(R.string.animation_failed) }
             _message.value = output
             appendConsole(output)
         }
     }
 
-    fun enableWirelessAdbTcpip5555() = runShellOperation("Wireless ADB tcpip 5555") { HyperOsTweaks.enableWirelessAdbTcpip5555() }
+    fun enableWirelessAdbTcpip5555() = runShellOperation(appContext.getString(R.string.wireless_adb)) { HyperOsTweaks.enableWirelessAdbTcpip5555(appContext) }
 
     fun runConsoleCommand(command: String) {
         val trimmed = command.trim()
         if (trimmed.isBlank()) return
         viewModelScope.launch {
             val result = runCatching { ShizukuShell.run(trimmed) }
-                .getOrElse { ShellResult("", it.message ?: "Command failed", -1) }
-            val renderedOutput = result.output.ifBlank { "(no output)" }
-            val exit = "[exit ${result.exitCode}]"
+                .getOrElse { ShellResult("", it.message ?: appContext.getString(R.string.shell_failed), -1) }
+            val renderedOutput = result.output.ifBlank { appContext.getString(R.string.no_output_line) }
+            val exit = appContext.getString(R.string.exit_line, result.exitCode)
             appendConsole("$ ${trimmed}\n$renderedOutput\n$exit")
             val history = (_consoleHistory.value + trimmed).takeLast(80)
             _consoleHistory.value = history
@@ -298,7 +306,7 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
                 val destination = appContext.filesDir.resolve("kira-images").resolve("wallpaper.img")
                 val path = copyPickedImage(uri, destination)
                 repository.setWallpaperPath(path)
-            }.onFailure { _message.value = it.message ?: "Cannot set wallpaper." }
+            }.onFailure { _message.value = it.message ?: appContext.getString(R.string.wallpaper_failed) }
         }
     }
 
@@ -308,7 +316,7 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
                 val destination = appContext.filesDir.resolve("kira-images").resolve("banner.img")
                 val path = copyPickedImage(uri, destination)
                 repository.setBannerImagePath(path)
-            }.onFailure { _message.value = it.message ?: "Cannot set banner image." }
+            }.onFailure { _message.value = it.message ?: appContext.getString(R.string.banner_failed) }
         }
     }
 
@@ -323,21 +331,25 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
     fun setOverlayEnabled(context: Context, enabled: Boolean, accentColor: Long) {
         if (enabled) {
             if (!OverlayController.canDraw(context)) {
-                _message.value = "Overlay permission is required."
+                _message.value = appContext.getString(R.string.overlay_permission_required)
                 return
             }
             val started = OverlayController.start(context.applicationContext, accentColor)
             _overlayEnabled.value = started
-            _message.value = if (started) "Floating acrylic monitor started." else "Cannot start floating monitor."
+            _message.value = if (started) appContext.getString(R.string.overlay_started) else appContext.getString(R.string.overlay_start_failed)
         } else {
             OverlayController.stop(context.applicationContext)
             _overlayEnabled.value = false
-            _message.value = "Floating acrylic monitor stopped."
+            _message.value = appContext.getString(R.string.overlay_stopped)
         }
     }
 
     fun refreshOverlayPermission(context: Context) {
-        _message.value = if (OverlayController.canDraw(context)) "Overlay permission granted." else "Overlay permission not granted."
+        _message.value = if (OverlayController.canDraw(context)) {
+            appContext.getString(R.string.overlay_permission_granted)
+        } else {
+            appContext.getString(R.string.overlay_permission_denied)
+        }
     }
 
     fun exportFrozenPackages(uri: Uri) {
@@ -348,10 +360,10 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
                 withContext(Dispatchers.IO) {
                     appContext.contentResolver.openOutputStream(uri)?.use { output ->
                         output.write(json.toByteArray(Charsets.UTF_8))
-                    } ?: error("Cannot open output file.")
+                    } ?: error(appContext.getString(R.string.cannot_open_output))
                 }
-                _message.value = "Exported ${frozen.size} frozen package(s)."
-            }.onFailure { _message.value = it.message ?: "Export failed." }
+                _message.value = appContext.getString(R.string.frozen_export_success, frozen.size)
+            }.onFailure { _message.value = it.message ?: appContext.getString(R.string.frozen_export_failed) }
         }
     }
 
@@ -361,11 +373,11 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
                 val rawJson = withContext(Dispatchers.IO) {
                     appContext.contentResolver.openInputStream(uri)?.use { input ->
                         input.bufferedReader(Charsets.UTF_8).readText()
-                    } ?: error("Cannot open input file.")
+                    } ?: error(appContext.getString(R.string.cannot_open_input))
                 }
                 val packages = FrozenPackagesBackup.decodeFrozenPackages(rawJson)
                 if (packages.isEmpty()) {
-                    _message.value = "No valid frozenPackages entries found."
+                    _message.value = appContext.getString(R.string.frozen_import_none)
                     return@launch
                 }
                 val outputs = mutableListOf<String>()
@@ -373,15 +385,24 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
                     val result = packageRepository.freeze(packageName)
                     outputs += ShizukuShell.shellResultSummary(result, packageName)
                 }
-                _message.value = "Imported ${packages.size} package(s); requested disable-user.\n" + outputs.take(12).joinToString("\n")
+                _message.value = appContext.getString(R.string.frozen_import_done, packages.size, outputs.take(12).joinToString("\n"))
                 refreshPackages()
-            }.onFailure { _message.value = it.message ?: "Import failed." }
+            }.onFailure { _message.value = it.message ?: appContext.getString(R.string.frozen_import_failed) }
         }
     }
 
+    private fun privateDnsLabel(preset: PrivateDnsPreset): String = appContext.getString(
+        when (preset) {
+            PrivateDnsPreset.Off -> R.string.dns_off
+            PrivateDnsPreset.Auto -> R.string.dns_auto
+            PrivateDnsPreset.AdGuard -> R.string.dns_adguard
+            PrivateDnsPreset.Custom -> R.string.dns_custom
+        },
+    )
+
     private fun runShellOperation(label: String, block: suspend () -> String) {
         viewModelScope.launch {
-            val output = runCatching { block() }.getOrElse { it.message ?: "$label failed." }
+            val output = runCatching { block() }.getOrElse { it.message ?: appContext.getString(R.string.shell_failed) }
             _message.value = output
             appendConsole("## $label\n$output")
             refreshPackages()
@@ -399,7 +420,7 @@ class KiraViewModel(application: Application) : AndroidViewModel(application) {
         destination.parentFile?.mkdirs()
         appContext.contentResolver.openInputStream(uri)?.use { input ->
             destination.outputStream().use { output -> input.copyTo(output) }
-        } ?: error("Cannot read selected image.")
+        } ?: error(appContext.getString(R.string.image_failed))
         destination.absolutePath
     }
 }

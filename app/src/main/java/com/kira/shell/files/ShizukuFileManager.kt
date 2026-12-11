@@ -8,19 +8,7 @@ data class ShizukuFileEntry(
     val path: String,
     val isDirectory: Boolean,
     val sizeBytes: Long,
-) {
-    val displaySize: String
-        get() = if (isDirectory) "Folder" else formatSize(sizeBytes)
-
-    private fun formatSize(size: Long): String {
-        if (size < 1024) return "$size B"
-        val kib = size / 1024.0
-        if (kib < 1024) return "%.1f KB".format(kib)
-        val mib = kib / 1024.0
-        if (mib < 1024) return "%.1f MB".format(mib)
-        return "%.1f GB".format(mib / 1024.0)
-    }
-}
+)
 
 object ShizukuFileManager {
     const val ANDROID_DATA_ROOT = "/sdcard/Android/data"
@@ -57,7 +45,7 @@ object ShizukuFileManager {
 
     suspend fun copy(sourcePath: String, destinationPath: String): ShizukuShell.ShellResult {
         if (sourcePath.isBlank() || destinationPath.isBlank()) {
-            return ShizukuShell.ShellResult("", "Source and destination are required.", -1)
+            return ShizukuShell.ShellResult("", ShizukuShell.localized(com.kira.shell.R.string.source_dest_required), -1)
         }
         val sourceIsDirectory = ShizukuShell.run("test -d ${shQuote(sourcePath)}").isSuccess
         val command = if (sourceIsDirectory) {
@@ -70,13 +58,13 @@ object ShizukuFileManager {
 
     suspend fun rename(sourcePath: String, newPath: String): ShizukuShell.ShellResult {
         if (sourcePath.isBlank() || newPath.isBlank()) {
-            return ShizukuShell.ShellResult("", "Source and destination are required.", -1)
+            return ShizukuShell.ShellResult("", ShizukuShell.localized(com.kira.shell.R.string.source_dest_required), -1)
         }
         return ShizukuShell.run("mv ${shQuote(sourcePath)} ${shQuote(newPath)}")
     }
 
     suspend fun delete(path: String): ShizukuShell.ShellResult {
-        if (path.isBlank()) return ShizukuShell.ShellResult("", "Path is required.", -1)
+        if (path.isBlank()) return ShizukuShell.ShellResult("", ShizukuShell.localized(com.kira.shell.R.string.path_required), -1)
         val sourceIsDirectory = ShizukuShell.run("test -d ${shQuote(path)}").isSuccess
         val command = if (sourceIsDirectory) {
             "rm -rf ${shQuote(path)}"
