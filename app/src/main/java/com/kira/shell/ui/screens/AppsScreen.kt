@@ -233,7 +233,7 @@ fun AppsScreen(
     pendingUninstall?.let { pkg ->
         ConfirmDialog(
             title = stringResource(R.string.safe_uninstall_title),
-            message = stringResource(R.string.safe_uninstall_message, pkg.packageName),
+            message = stringResource(R.string.safe_uninstall_message, pkg.packageName, pkg.packageName),
             confirmLabel = stringResource(R.string.safe_uninstall),
             onConfirm = { viewModel.safeUninstall(pkg) },
             onDismiss = { pendingUninstall = null },
